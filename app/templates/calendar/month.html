@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="app-header">
+  <h1 class="app-title">Webb Summer 2026</h1>
+  {% if days_until_summer %}
+    <div class="countdown"><strong>{{ days_until_summer }}</strong> days until summer kicks off</div>
+  {% elif days_of_summer_left %}
+    <div class="countdown"><strong>{{ days_of_summer_left }}</strong> days of summer left ☀️</div>
+  {% else %}
+    <p class="app-sub">A family plan for the best summer ever.</p>
+  {% endif %}
+</header>
+
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash {{ category }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="toolbar">
+    <div class="left">
+      <div class="toggle-pill">
+        <a href="{{ url_for('calendar.month_view') }}" class="active">Month</a>
+        <a href="{{ url_for('calendar.agenda_view') }}">Agenda</a>
+      </div>
+    </div>
+    <div class="right">
+      <a href="{{ url_for('calendar.month_view', y=year, m=month, suggestions=0 if show_suggestions else 1) }}" class="btn btn-ghost">
+        {{ '🙈 Hide ideas' if show_suggestions else '💡 Show ideas' }}
+      </a>
+      <a href="{{ url_for('events.new_event') }}" class="btn btn-primary">+ Add</a>
+    </div>
+  </div>
+
+  <div class="month-card">
+    <div class="month-nav">
+      <a href="{{ url_for('calendar.month_view', y=prev_y, m=prev_m, suggestions=1 if show_suggestions else 0) }}" class="btn btn-ghost">‹</a>
+      <h2>{{ month_name }} {{ year }}</h2>
+      <a href="{{ url_for('calendar.month_view', y=next_y, m=next_m, suggestions=1 if show_suggestions else 0) }}" class="btn btn-ghost">›</a>
+    </div>
+
+    <div class="dow-row">
+      <div class="dow">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div>
+      <div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div>
+    </div>
+
+    {% for week in weeks %}
+      <div class="week-row">
+        {% for d in week %}
+          <div class="day {% if d.month != month %}outside{% endif %} {% if d == today %}today{% endif %}">
+            <span class="num">{{ d.day }}</span>
+            <a href="{{ url_for('events.new_event', d=d.isoformat()) }}" class="add-mini" title="Add event">+</a>
+            {% set day_events = by_day.get(d, []) %}
+            {% for ev in day_events[:3] %}
+              <a href="{{ url_for('events.edit_event', event_id=ev.id) }}"
+                 class="ev cat-{{ ev.category }} {% if ev.is_suggestion %}cat-suggestion{% endif %}"
+                 title="{{ ev.title }}{% if ev.location %} — {{ ev.location }}{% endif %}">
+                {{ ev.title }}
+              </a>
+            {% endfor %}
+            {% if day_events|length > 3 %}
+              <span class="more">+{{ day_events|length - 3 }} more</span>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <p style="text-align:center; color: var(--ink-soft); font-size:13px; margin-top:18px;">
+    Dashed cards = suggestions you can adopt. Tap any day's <strong>+</strong> to add.
+  </p>
+</main>
+{% endblock %}

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: webb-summer-2026
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt && pip install psycopg2-binary
+    startCommand: gunicorn wsgi:app --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /auth/login
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: FAMILY_PIN
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: webb-summer-db
+          property: connectionString
+
+databases:
+  - name: webb-summer-db
+    plan: free
+    databaseName: webb_summer
+    user: webb_summer

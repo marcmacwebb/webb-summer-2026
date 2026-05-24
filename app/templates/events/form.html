@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="app-header">
+  <h1 class="app-title">{{ 'Edit event' if event else 'Add to summer' }}</h1>
+</header>
+
+<main class="wrap">
+  <form method="post" class="form-card">
+    <div class="form-row">
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" required
+             value="{{ event.title if event else '' }}"
+             placeholder="Family movie night, Lehi Round-Up, …">
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label for="start_date">Starts</label>
+        <input type="date" id="start_date" name="start_date" required
+               value="{{ event.start_date.isoformat() if event else (prefill_date or '2026-06-01') }}">
+      </div>
+      <div class="form-row">
+        <label for="end_date">Ends (optional)</label>
+        <input type="date" id="end_date" name="end_date"
+               value="{{ event.end_date.isoformat() if event and event.end_date else '' }}">
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-row">
+        <label for="start_time">Time (optional)</label>
+        <input type="text" id="start_time" name="start_time"
+               value="{{ event.start_time if event else '' }}"
+               placeholder="e.g. 7:00 PM">
+      </div>
+      <div class="form-row">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          {% for slug, label in categories %}
+            <option value="{{ slug }}" {% if event and event.category == slug %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label for="location">Where</label>
+      <input type="text" id="location" name="location"
+             value="{{ event.location if event else '' }}"
+             placeholder="Place / city">
+    </div>
+
+    <div class="form-row">
+      <label for="who">Who's going</label>
+      <input type="text" id="who" name="who"
+             value="{{ event.who if event else '' }}"
+             placeholder="Everyone, Marc & Becky, just the boys, …">
+    </div>
+
+    <div class="form-row">
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" placeholder="Anything fun to remember">{{ event.notes if event else '' }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <label for="url">Link (optional)</label>
+      <input type="url" id="url" name="url"
+             value="{{ event.url if event else '' }}"
+             placeholder="https://…">
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">{{ 'Save changes' if event else 'Add to summer' }}</button>
+      <a href="{{ url_for('calendar.dashboard_view') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</main>
+{% endblock %}

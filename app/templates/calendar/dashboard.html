@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% macro ev_href(ev) -%}
+{%- if ev.id -%}{{ url_for('events.edit_event', event_id=ev.id) }}{%- else -%}#{%- endif -%}
+{%- endmacro %}
+{% block body %}
+{# DOM mirrors MCOT main.ts renderHeader/renderActiveNowRibbon/renderHero/renderComingUpList/renderMonth/renderEventSection. #}
+<div id="app">
+
+  {# ── renderHeader ────────────────────────────────────────────── #}
+  <header class="tv-header">
+    <div class="tv-brand">
+      <div class="tv-title">Webb Summer 2026</div>
+      <div class="tv-subtitle">A Family Plan</div>
+    </div>
+    <div class="tv-status">
+      <div class="tv-clock" id="tv-clock">{{ today.strftime('%A, %B %-d, %Y') }}</div>
+      <div class="tv-weather" id="tv-weather" style="display:none;">
+        <span class="tv-weather-temp" id="tv-weather-temp">—</span>
+        <span class="tv-weather-label" id="tv-weather-label">—</span>
+      </div>
+      {% if days_until_summer %}
+        <div class="tv-weather">
+          <span class="tv-weather-temp">{{ days_until_summer }}</span>
+          <span class="tv-weather-label">until summer</span>
+        </div>
+      {% elif days_of_summer_left %}
+        <div class="tv-weather">
+          <span class="tv-weather-temp">{{ days_of_summer_left }}</span>
+          <span class="tv-weather-label">days left</span>
+        </div>
+      {% endif %}
+      <a href="{{ url_for('calendar.agenda_view') }}" class="tv-action tv-action--agenda">Agenda</a>
+      <a href="{{ url_for('events.new_event') }}" class="tv-action tv-action--add">+ Add</a>
+    </div>
+  </header>
+
+  {# ── renderActiveNowRibbon ──────────────────────────────────── #}
+  <section class="active-now">
+    <div class="active-now-label">Active Now</div>
+    {% if active_now %}
+      <div class="active-now-items">
+        {% for a in active_now %}
+          {% set ev = a.ev %}
+          <a href="{{ ev_href(ev) }}"
+             class="active-pill"
+             data-bucket="{{ a.bucket }}"
+             data-kind="{{ a.kind }}">
+            <span>{{ ev.title }}</span>
+            <span class="active-pill-progress">Day {{ a.day_n }} of {{ a.total }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="active-now-empty">Quiet day — nothing running.</div>
+    {% endif %}
+  </section>
+
+  {# ── renderHero + renderComingUpList ────────────────────────── #}
+  <section class="coming-up">
+    {% if hero %}
+      <a href="{{ ev_href(hero.ev) }}"
+         class="hero"
+         data-bucket="{{ hero.bucket }}"
+         data-kind="{{ hero.kind }}"
+         {% if hero.days == 0 %}data-today="true"{% endif %}>
+        <div class="hero-eyebrow">{% if hero.days == 0 %}Today{% else %}Up Next{% endif %}</div>
+        <div class="hero-countdown">
+          {% if hero.days == 0 %}
+            <div class="hero-countdown-num">Now</div>
+          {% elif hero.days == 1 %}
+            <div class="hero-countdown-num">1</div>
+            <div class="hero-countdown-unit">day away</div>
+          {% else %}
+            <div class="hero-countdown-num">{{ hero.days }}</div>
+            <div class="hero-countdown-unit">days away</div>
+          {% endif %}
+        </div>
+        <div class="hero-title">{{ hero.ev.title }}</div>
+        <div class="hero-meta">
+          <span>{{ hero.ev.start_date.strftime('%a, %b %-d') }}</span>
+          <span class="hero-category">{{ category_labels.get(hero.ev.category, hero.ev.category) }}</span>
+        </div>
+      </a>
+    {% else %}
+      <div class="hero">
+        <div class="hero-eyebrow">Coming Up</div>
+        <div class="hero-title">Nothing scheduled in the upcoming window</div>
+      </div>
+    {% endif %}
+    <div class="coming-up-list">
+      {% for c in upnext_cards %}
+        {% set ev = c.ev %}
+        <a href="{{ ev_href(ev) }}"
+           class="coming-up-card"
+           data-bucket="{{ c.bucket }}"
+           data-kind="{{ c.kind }}">
+          <div class="coming-up-eyebrow">{{ c.rel }}</div>
+          <div class="coming-up-title">{{ ev.title }}</div>
+          <div class="coming-up-date">{{ ev.start_date.strftime('%a, %b %-d') }}</div>
+        </a>
+      {% endfor %}
+      {% if not upnext_cards %}
+        <div class="event-empty" style="grid-column: 1 / -1;">Quiet stretch ahead</div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ── renderMonth × 2 ─────────────────────────────────────────── #}
+  <section class="calendars">
+    {% for m in [month1, month2] %}
+    <section class="month">
+      <div class="month-title">{{ m.name }}</div>
+      {% if m.long_chips %}
+        <div class="month-duration-legend">
+          {% for chip in m.long_chips %}
+            <a href="{{ ev_href(chip.ev) }}"
+               class="duration-chip"
+               data-bucket="{{ chip.bucket }}"
+               data-kind="{{ chip.kind }}"
+               title="{{ chip.title }}">{{ chip.title }}</a>
+          {% endfor %}
+          {% if m.long_overflow > 0 %}
+            <div class="duration-chip duration-chip--more">+{{ m.long_overflow }}</div>
+          {% endif %}
+        </div>
+      {% endif %}
+      <div class="month-grid">
+        {% for d in ['S','M','T','W','T','F','S'] %}
+          <div class="weekday" style="grid-row:1;grid-column:{{ loop.index }};">{{ d }}</div>
+        {% endfor %}
+        {% for cell in m.cells %}
+          <div class="day{% if not cell.in_month %} muted{% endif %}{% if cell.today %} today{% endif %}"
+               style="grid-row:{{ cell.week + 2 }};grid-column:{{ cell.dow + 1 }};">
+            <div class="day-header">
+              <div class="day-number">{{ cell.date.day }}</div>
+              {% if cell.dots %}
+                <div class="day-markers">
+                  {% for dot in cell.dots %}
+                    <span class="marker{% if dot.kind == 'holiday' %} marker--holiday{% endif %}"
+                          data-bucket="{{ dot.bucket }}"
+                          data-kind="{{ dot.kind }}"></span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        {% for ov in m.overlays %}
+          <a href="{{ ev_href(ov.ev) }}"
+             class="span-overlay span-overlay--{{ ov.kind }}{% if ov.is_start %} span-overlay--start{% endif %}{% if ov.is_end %} span-overlay--end{% endif %}"
+             data-bucket="{{ ov.bucket }}"
+             data-kind="{{ ov.kind }}"
+             style="grid-column:{{ ov.col_start }} / {{ ov.col_end_excl }};grid-row:{{ ov.week + 2 }};--track:{{ ov.track }};"
+             title="{{ ov.title }}">{% if ov.show_title %}{{ ov.title }}{% endif %}</a>
+        {% endfor %}
+        {% for week_idx, count in m.week_overflow.items() %}
+          <div class="span-overflow"
+               style="grid-column:7;grid-row:{{ week_idx + 2 }};--track:{{ m.max_visible_tracks }};">+{{ count }}</div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </section>
+
+  {# ── renderEventSection × 2 (Events + Festivals/Holidays) ──── #}
+  <section class="events-panel">
+    <section class="event-section event-section--events">
+      <div class="event-section-header">
+        <h2 class="event-section-title">Upcoming Events</h2>
+      </div>
+      {% if events_panel_items %}
+        <div class="event-cards event-cards--scrolling">
+          <div class="event-cards-scroller" style="--scroll-duration: {{ events_panel_items|length * 6 }}s;">
+            {% for pass_num in [1, 2] %}
+              {% for it in events_panel_items %}
+                {% set ev = it.ev %}
+                <a href="{{ ev_href(ev) }}"
+                   class="event-card event-card--events"
+                   data-bucket="{{ it.bucket }}"
+                   data-kind="{{ it.kind }}"
+                   data-urgency="{{ it.urgency }}"
+                   {% if pass_num == 2 %}aria-hidden="true"{% endif %}>
+                  <div class="event-date-line">
+                    <span class="event-date">{{ ev.start_date.strftime('%a, %b %-d') }}</span>
+                    <span class="event-date-sep">·</span>
+                    <span class="event-countdown">{{ it.rel }}</span>
+                  </div>
+                  <div class="event-title">{{ ev.title }}</div>
+                  <div class="event-category">{{ category_labels.get(ev.category, ev.category) }}</div>
+                </a>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="event-empty">Nothing upcoming</div>
+      {% endif %}
+    </section>
+
+    <section class="event-section event-section--holidays">
+      <div class="event-section-header">
+        <h2 class="event-section-title">Festivals</h2>
+      </div>
+      {% if holidays_panel_items %}
+        <div class="event-cards">
+          {% for it in holidays_panel_items %}
+            {% set ev = it.ev %}
+            <a href="{{ ev_href(ev) }}"
+               class="event-card event-card--holidays"
+               data-bucket="{{ it.bucket }}"
+               data-kind="{{ it.kind }}"
+               data-urgency="{{ it.urgency }}">
+              <div class="event-date-line">
+                <span class="event-date">{{ ev.start_date.strftime('%a, %b %-d') }}</span>
+                <span class="event-date-sep">·</span>
+                <span class="event-countdown">{{ it.rel }}</span>
+              </div>
+              <div class="event-title">{{ ev.title }}</div>
+              <div class="event-category">{{ category_labels.get(ev.category, ev.category) }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="event-empty">Nothing upcoming</div>
+      {% endif %}
+    </section>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  function tickClock(){
+    var el = document.getElementById('tv-clock'); if (!el) return;
+    var now = new Date();
+    var d = now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+    var t = now.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+    el.textContent = d + '  ·  ' + t;
+  }
+  function applyTimeOfDay(){
+    var h = new Date().getHours();
+    var cls = 'tod-night';
+    if (h >= 6 && h < 11) cls = 'tod-morning';
+    else if (h >= 11 && h < 17) cls = 'tod-midday';
+    else if (h >= 17 && h < 21) cls = 'tod-evening';
+    document.body.classList.remove('tod-morning','tod-midday','tod-evening','tod-night');
+    document.body.classList.add(cls);
+  }
+  function weatherLabel(c){
+    if (c === 0) return 'Clear';
+    if (c <= 3) return 'Cloudy';
+    if (c >= 45 && c <= 48) return 'Foggy';
+    if (c >= 51 && c <= 57) return 'Drizzle';
+    if (c >= 61 && c <= 67) return 'Rain';
+    if (c >= 71 && c <= 77) return 'Snow';
+    if (c >= 80 && c <= 82) return 'Showers';
+    if (c >= 85 && c <= 86) return 'Snow showers';
+    if (c >= 95) return 'Storm';
+    return '—';
+  }
+  function fetchWeather(){
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=40.2338&longitude=-111.6585'
+      + '&current=temperature_2m,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver';
+    window.fetch(url, {cache:'no-cache'}).then(function(r){
+      if (!r.ok) return; return r.json();
+    }).then(function(j){
+      if (!j || !j.current) return;
+      var t = j.current.temperature_2m, c = j.current.weather_code;
+      if (typeof t !== 'number' || typeof c !== 'number') return;
+      var box = document.getElementById('tv-weather');
+      document.getElementById('tv-weather-temp').textContent = Math.round(t) + '°F';
+      document.getElementById('tv-weather-label').textContent = weatherLabel(c);
+      if (box) box.style.display = '';
+    }).catch(function(){});
+  }
+  tickClock(); setInterval(tickClock, 60000);
+  applyTimeOfDay(); setInterval(applyTimeOfDay, 60000);
+  fetchWeather(); setInterval(fetchWeather, 30*60*1000);
+  setTimeout(function(){ window.location.reload(); }, 60*60*1000);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#ff8a5b">
+  <title>{% block title %}Webb Summer 2026{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ static_v }}">
+</head>
+<body class="{% if request.endpoint == 'calendar.dashboard_view' %}page-dashboard{% else %}page-other{% endif %}">
+  {% block body %}{% endblock %}
+
+  {% if session.get('authed') and request.endpoint != 'calendar.dashboard_view' %}
+  <nav class="bottom-nav">
+    <a href="{{ url_for('calendar.dashboard_view') }}" class="{{ 'active' if request.endpoint == 'calendar.dashboard_view' }}">
+      <span class="icon">📅</span>Dashboard
+    </a>
+    <a href="{{ url_for('calendar.agenda_view') }}" class="{{ 'active' if request.endpoint == 'calendar.agenda_view' }}">
+      <span class="icon">☀️</span>Agenda
+    </a>
+    <a href="{{ url_for('events.new_event') }}" class="{{ 'active' if request.endpoint == 'events.new_event' }}">
+      <span class="icon">➕</span>Add
+    </a>
+    <a href="{{ url_for('calendar.agenda_view', suggestions=1) }}">
+      <span class="icon">💡</span>Ideas
+    </a>
+  </nav>
+  {% endif %}
+</body>
+</html>

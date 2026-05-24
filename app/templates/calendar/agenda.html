@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="app-header">
+  <h1 class="app-title">Webb Summer 2026</h1>
+  <p class="app-sub">Everything on the docket — and ideas worth grabbing.</p>
+</header>
+
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash {{ category }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="toolbar">
+    <div class="left">
+      <div class="toggle-pill">
+        <a href="{{ url_for('calendar.dashboard_view') }}">Dashboard</a>
+        <a href="{{ url_for('calendar.agenda_view') }}" class="active">Agenda</a>
+      </div>
+    </div>
+    <div class="right">
+      <a href="{{ url_for('calendar.agenda_view', suggestions=0 if show_suggestions else 1, cat=active_cat) }}" class="btn btn-ghost">
+        {{ '🙈 Hide ideas' if show_suggestions else '💡 Show ideas' }}
+      </a>
+      <a href="{{ url_for('events.new_event') }}" class="btn btn-primary">+ Add</a>
+    </div>
+  </div>
+
+  <div class="chip-row">
+    <a href="{{ url_for('calendar.agenda_view', suggestions=1 if show_suggestions else 0) }}"
+       class="chip {{ 'active' if not active_cat and not active_who else '' }}">All</a>
+    {% for kid in kid_filters %}
+      <a href="{{ url_for('calendar.agenda_view', who=kid, suggestions=1 if show_suggestions else 0) }}"
+         class="chip {{ 'active' if active_who == kid else '' }}">👤 {{ kid }}</a>
+    {% endfor %}
+  </div>
+  <div class="chip-row">
+    {% for slug, label in categories %}
+      <a href="{{ url_for('calendar.agenda_view', cat=slug, suggestions=1 if show_suggestions else 0) }}"
+         class="chip cat-{{ slug }} {{ 'active' if active_cat == slug else '' }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if not grouped %}
+    <p style="text-align:center; color: var(--ink-soft); padding: 40px;">
+      Nothing here yet. <a href="{{ url_for('events.new_event') }}">Add the first plan</a> ☀️
+    </p>
+  {% endif %}
+
+  {% for group in grouped %}
+    <div class="month-group">
+      <h3>{{ group.label }}</h3>
+      {% for ev in group.events %}
+        <div class="event-card-agenda cat-{{ ev.category }} {% if ev.is_suggestion %}is-suggestion{% endif %}">
+          <div class="event-date">
+            <div class="d">{{ ev.start_date.strftime('%-d') }}</div>
+            <div class="m">{{ ev.start_date.strftime('%b') }}</div>
+          </div>
+          <div class="event-body">
+            <h4 class="event-title-agenda">{{ ev.title }}</h4>
+            <div class="event-meta">
+              <span>{{ ev.date_range_label }}</span>
+              {% if ev.start_time %}<span>• {{ ev.start_time }}</span>{% endif %}
+              {% if ev.location %}<span>• 📍 {{ ev.location }}</span>{% endif %}
+              {% if ev.who %}<span>• 👥 {{ ev.who }}</span>{% endif %}
+              <span class="tag">{{ ev.to_dict().category_label }}</span>
+              {% if ev.is_suggestion %}<span class="tag">💡 Idea</span>{% endif %}
+            </div>
+            {% if ev.notes %}<div class="event-notes">{{ ev.notes }}</div>{% endif %}
+            {% if ev.url %}<div class="event-notes"><a href="{{ ev.url }}" target="_blank" rel="noopener">More info →</a></div>{% endif %}
+            <div class="event-actions">
+              {% if ev.is_suggestion %}
+                <form method="post" action="{{ url_for('events.adopt_suggestion', event_id=ev.id) }}">
+                  <button type="submit" class="btn btn-primary">＋ Add to plans</button>
+                </form>
+              {% else %}
+                <a href="{{ url_for('events.edit_event', event_id=ev.id) }}" class="btn">Edit</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('events.delete_event', event_id=ev.id) }}"
+                    onsubmit="return confirm('Delete {{ ev.title|e }}?');">
+                <button type="submit" class="btn btn-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</main>
+{% endblock %}

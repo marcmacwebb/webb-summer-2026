@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sign in — Webb Summer 2026{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <form method="post" class="login-card">
+    <div class="emoji">🌅</div>
+    <h1>Webb Summer<br>2026</h1>
+    <p>Family PIN, please.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, msg in messages %}
+        <div class="flash {{ category }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <input type="password" name="pin" inputmode="text" autocomplete="off" autofocus placeholder="PIN">
+    <button type="submit">Let's go ☀️</button>
+  </form>
+</div>
+{% endblock %}
